@@ -48,11 +48,13 @@ const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Se
 function SeletorMesBalancete({ value, onSelecionar }: { value: string; onSelecionar: (mesAno: string) => void }) {
   const [aberto, setAberto] = useState(false)
   const [ano, setAno] = useState(() => Number(value.split('-')[0]))
+  const [valorAnterior, setValorAnterior] = useState(value)
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  if (value !== valorAnterior) {
+    setValorAnterior(value)
     setAno(Number(value.split('-')[0]))
-  }, [value])
+  }
 
   useEffect(() => {
     function fechar(e: MouseEvent) {

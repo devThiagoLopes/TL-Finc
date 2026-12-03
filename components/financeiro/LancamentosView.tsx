@@ -33,11 +33,13 @@ const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Se
 function SeletorMes({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [aberto, setAberto] = useState(false)
   const [ano, setAno] = useState(() => value === 'TODOS' ? new Date().getFullYear() : Number(value.split('-')[0]))
+  const [valorAnterior, setValorAnterior] = useState(value)
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  if (value !== valorAnterior) {
+    setValorAnterior(value)
     if (value !== 'TODOS') setAno(Number(value.split('-')[0]))
-  }, [value])
+  }
 
   useEffect(() => {
     function fechar(e: MouseEvent) {
