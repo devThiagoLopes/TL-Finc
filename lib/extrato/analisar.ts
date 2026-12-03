@@ -38,8 +38,8 @@ export async function analisarExtratoPdf(
     const [planosContas, pendentes, movimentacoesExistentes] = await Promise.all([
       prisma.planoContas.findMany({ where: { ativo: true, usuario_id: usuarioId }, orderBy: { nome: 'asc' } }),
       prisma.lancamentoFinanceiro.findMany({
-        where: { status: 'PENDENTE', dt_vencimento: { gte: dataMin, lte: dataMax }, usuario_id: usuarioId },
-        select: { id: true, tipo: true, valor: true, dt_vencimento: true, descricao: true },
+        where: { status: 'PENDENTE', usuario_id: usuarioId },
+        select: { id: true, tipo: true, valor: true, dt_vencimento: true, descricao: true, beneficiario: true },
       }),
       prisma.movimentacaoBanco.findMany({
         where: { banco_id: bancoId, dt_movimento: { gte: dataMin, lte: dataMax } },
@@ -54,11 +54,19 @@ export async function analisarExtratoPdf(
     let totalEntradas = 0
     let totalSaidas = 0
 
+    const paraCandidato = (l: { id: string; descricao: string; valor: number; dt_vencimento: Date | string }) => ({
+      id: l.id,
+      descricao: l.descricao,
+      valor: l.valor,
+      dt_vencimento: new Date(l.dt_vencimento).toISOString().split('T')[0],
+    })
+
     const linhas: LinhaPreviaImportacao[] = transacoes.map((t, i) => {
       if (t.tipo === 'ENTRADA') totalEntradas += t.valor
       else totalSaidas += t.valor
 
-      const candidatos = encontrarCandidatosConciliacao(t, pendentesMinimos, jaUsados)
+      const beneficiario = extrairBeneficiario(t.descricao)
+      const candidatos = encontrarCandidatosConciliacao(t, beneficiario, pendentesMinimos, jaUsados)
       const melhorCandidato = candidatos[0] ?? null
       if (melhorCandidato) jaUsados.add(melhorCandidato.id)
 
@@ -66,23 +74,21 @@ export async function analisarExtratoPdf(
         chave: `${i}-${t.data.getTime()}-${t.valor}`,
         data: t.data.toISOString().split('T')[0],
         descricao: t.descricao,
-        beneficiario: extrairBeneficiario(t.descricao),
+        beneficiario,
         valor: t.valor,
         tipoMovimento: t.tipo,
         acaoSugerida: melhorCandidato ? 'CONCILIAR' : 'CRIAR',
         lancamentoConciliadoId: melhorCandidato?.id ?? null,
-        candidatosConciliacao: candidatos.map(c => ({
-          id: c.id,
-          descricao: c.descricao,
-          valor: c.valor,
-          dt_vencimento: new Date(c.dt_vencimento).toISOString().split('T')[0],
-        })),
+        candidatosConciliacao: candidatos.map(paraCandidato),
         planoContasSugeridoId: sugerirPlanoContas(t.descricao, t.tipo, planosContas),
         possivelDuplicata: pareceDuplicata(t, movimentacoesMinimas),
       }
     })
 
-    return { success: true, data: { bancoDetectado, layoutGenerico, totalEntradas, totalSaidas, linhas } }
+    const pendentesReceita = pendentesMinimos.filter(p => p.tipo === 'RECEITA').map(paraCandidato)
+    const pendentesDespesa = pendentesMinimos.filter(p => p.tipo === 'DESPESA').map(paraCandidato)
+
+    return { success: true, data: { bancoDetectado, layoutGenerico, totalEntradas, totalSaidas, linhas, pendentesReceita, pendentesDespesa } }
   } catch (erro) {
     console.error('Erro ao analisar extrato PDF:', erro)
     return { success: false, error: 'Erro ao processar o PDF do extrato.' }

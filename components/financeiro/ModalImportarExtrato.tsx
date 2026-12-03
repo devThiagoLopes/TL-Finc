@@ -82,8 +82,13 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
   const totalConciliar = linhas.filter(l => l.acao === 'CONCILIAR').length
   const totalIgnorar = linhas.filter(l => l.acao === 'IGNORAR').length
 
+  const idsConciliados = linhas.filter(l => l.acao === 'CONCILIAR' && l.lancamentoConciliadoId).map(l => l.lancamentoConciliadoId as string)
+  const idsComConflito = new Set(idsConciliados.filter((id, i) => idsConciliados.indexOf(id) !== i))
+  const temConflitoConciliacao = idsComConflito.size > 0
+
   async function handleConfirmar() {
     if (linhasPendentesSemCategoria) { toast.error('Selecione a categoria de todas as linhas marcadas para criar.'); return }
+    if (temConflitoConciliacao) { toast.error('Duas ou mais linhas estão conciliando o mesmo lançamento pendente. Ajuste antes de confirmar.'); return }
     setConfirmando(true)
     try {
       const payload: LinhaConfirmacaoImportacao[] = linhas.map(l => ({
@@ -192,7 +197,12 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {linhas.map(l => (
+                    {linhas.map(l => {
+                      const pendentesDoTipo = l.tipoMovimento === 'ENTRADA' ? previa.pendentesReceita : previa.pendentesDespesa
+                      const sugeridosIds = new Set(l.candidatosConciliacao.map(c => c.id))
+                      const restante = pendentesDoTipo.filter(c => !sugeridosIds.has(c.id))
+                      const emConflito = l.acao === 'CONCILIAR' && !!l.lancamentoConciliadoId && idsComConflito.has(l.lancamentoConciliadoId)
+                      return (
                       <tr key={l.chave} className={l.possivelDuplicata ? 'bg-yellow-500/5' : undefined}>
                         <td className="px-3 py-2 align-top">
                           <input
@@ -230,7 +240,9 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
                             className="bg-background border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary-hover"
                           >
                             <option value="CRIAR">Criar lançamento</option>
-                            {l.candidatosConciliacao.length > 0 && <option value="CONCILIAR">Conciliar pendente</option>}
+                            <option value="CONCILIAR" disabled={pendentesDoTipo.length === 0}>
+                              Conciliar pendente{pendentesDoTipo.length === 0 ? ' (nenhum disponível)' : ''}
+                            </option>
                             <option value="IGNORAR">Ignorar</option>
                           </select>
                         </td>
@@ -248,22 +260,40 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
                             </select>
                           )}
                           {l.acao === 'CONCILIAR' && (
-                            <select
-                              value={l.lancamentoConciliadoId ?? ''}
-                              onChange={e => atualizarLinha(l.chave, { lancamentoConciliadoId: e.target.value || null })}
-                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary-hover"
-                            >
-                              {l.candidatosConciliacao.map(c => (
-                                <option key={c.id} value={c.id}>
-                                  {c.descricao} — {formatarMoeda(c.valor)} (venc. {formatarDataCurta(c.dt_vencimento)})
-                                </option>
-                              ))}
-                            </select>
+                            <>
+                              <select
+                                value={l.lancamentoConciliadoId ?? ''}
+                                onChange={e => atualizarLinha(l.chave, { lancamentoConciliadoId: e.target.value || null })}
+                                className={`w-full bg-background border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary-hover ${emConflito ? 'border-red-500/60' : 'border-border'}`}
+                              >
+                                <option value="">Selecione o lançamento...</option>
+                                {l.candidatosConciliacao.length > 0 && (
+                                  <optgroup label="Sugeridos">
+                                    {l.candidatosConciliacao.map(c => (
+                                      <option key={c.id} value={c.id}>
+                                        ⭐ {c.descricao} — {formatarMoeda(c.valor)} (venc. {formatarDataCurta(c.dt_vencimento)})
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                                {restante.length > 0 && (
+                                  <optgroup label="Todos os pendentes">
+                                    {restante.map(c => (
+                                      <option key={c.id} value={c.id}>
+                                        {c.descricao} — {formatarMoeda(c.valor)} (venc. {formatarDataCurta(c.dt_vencimento)})
+                                      </option>
+                                    ))}
+                                  </optgroup>
+                                )}
+                              </select>
+                              {emConflito && <p className="text-[11px] text-red-400 mt-0.5">Já escolhido em outra linha</p>}
+                            </>
                           )}
                           {l.acao === 'IGNORAR' && <span className="text-xs text-gray-500">Não será importado</span>}
                         </td>
                       </tr>
-                    ))}
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -276,7 +306,7 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
               <button
                 type="button"
                 onClick={handleConfirmar}
-                disabled={confirmando || linhasPendentesSemCategoria || (totalCriar + totalConciliar === 0)}
+                disabled={confirmando || linhasPendentesSemCategoria || temConflitoConciliacao || (totalCriar + totalConciliar === 0)}
                 className="flex-1 py-2.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-medium disabled:opacity-50 transition-colors"
               >
                 {confirmando ? 'Importando...' : `Confirmar importação (${totalCriar + totalConciliar})`}

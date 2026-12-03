@@ -46,6 +46,8 @@ export type PreviaImportacaoExtrato = {
   totalEntradas: number
   totalSaidas: number
   linhas: LinhaPreviaImportacao[]
+  pendentesReceita: CandidatoConciliacao[]
+  pendentesDespesa: CandidatoConciliacao[]
 }
 
 export type LinhaConfirmacaoImportacao = {

@@ -48,7 +48,7 @@ const REGRAS_SAIDA: RegraCategoria[] = [
   { palavras: ['integraliza', 'capital'], categorias: ['capital', 'socio'] },
 ]
 
-function normalizar(s: string): string {
+export function normalizar(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 }
 
