@@ -58,7 +58,7 @@ model LancamentoFinanceiro {
   valor                  Decimal                @db.Decimal(15, 2)
   dt_vencimento          DateTime
   dt_pagamento           DateTime?
-  numero_documento       String?
+  forma_pagamento        FormaPagamento?
   plano_contas_id        String
   status                 StatusLancamento       @default(PENDENTE)
   recorrencia            Recorrencia            @default(NAO)
@@ -236,4 +236,12 @@ enum TipoMovimentacaoBanco {
 enum TipoInvestimento {
   APORTE
   RESGATE
+}
+
+enum FormaPagamento {
+  DEBITO
+  CREDITO
+  PIX
+  DINHEIRO
+  BOLETO
 }

@@ -8,6 +8,14 @@ const STATUS_LABEL: Record<StatusLancamento, string> = {
   CANCELADO: 'Cancelado',
 }
 
+const FORMA_PAGAMENTO_LABEL: Record<string, string> = {
+  DEBITO: 'Débito',
+  CREDITO: 'Crédito',
+  PIX: 'Pix',
+  DINHEIRO: 'Dinheiro',
+  BOLETO: 'Boleto',
+}
+
 function formatarMoeda(valor: number) {
   return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
@@ -52,8 +60,8 @@ export function gerarPdfLancamentos({ lancamentos, tipo, labelPeriodo }: GerarPd
   )
 
   const cabecalho = tipo === 'DESPESA'
-    ? ['Descrição', 'Beneficiário', 'Categoria', 'Valor', 'Parciais', 'Restante', 'Vencimento', 'Pagamento', 'Nº Doc.', 'Status']
-    : ['Descrição', 'Categoria', 'Valor', 'Parciais', 'Restante', 'Vencimento', 'Pagamento', 'Nº Doc.', 'Status']
+    ? ['Descrição', 'Beneficiário', 'Categoria', 'Valor', 'Parciais', 'Restante', 'Vencimento', 'Pagamento', 'Forma Pgto.', 'Status']
+    : ['Descrição', 'Categoria', 'Valor', 'Parciais', 'Restante', 'Vencimento', 'Pagamento', 'Forma Pgto.', 'Status']
 
   const colunaValorIndex = tipo === 'DESPESA' ? 3 : 2
   const colunaParciaisIndex = colunaValorIndex + 1
@@ -71,7 +79,7 @@ export function gerarPdfLancamentos({ lancamentos, tipo, labelPeriodo }: GerarPd
       pago > 0 ? formatarMoeda(restanteDe(l)) : '—',
       formatarData(l.dt_vencimento),
       l.dt_pagamento ? formatarData(l.dt_pagamento) : '—',
-      l.numero_documento ?? '—',
+      l.forma_pagamento ? FORMA_PAGAMENTO_LABEL[l.forma_pagamento] : '—',
       STATUS_LABEL[l.status] ?? l.status
     )
     return linha

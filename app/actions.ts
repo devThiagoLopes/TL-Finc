@@ -243,7 +243,7 @@ export async function criarLancamento(formData: FormData): Promise<ActionResult<
     const valorStr = formData.get('valor') as string
     const valor = parseFloat(valorStr.replace(',', '.'))
     const dt_vencimento = new Date(formData.get('dt_vencimento') as string)
-    const numero_documento = (formData.get('numero_documento') as string)?.trim() || null
+    const forma_pagamento = (formData.get('forma_pagamento') as string || null) as import('@prisma/client').FormaPagamento | null
     const plano_contas_id = formData.get('plano_contas_id') as string
     const recorrencia = (formData.get('recorrencia') as string || 'NAO') as import('@prisma/client').Recorrencia
     const numero_parcelas = parseInt(formData.get('numero_parcelas') as string) || 1
@@ -287,7 +287,7 @@ export async function criarLancamento(formData: FormData): Promise<ActionResult<
             beneficiario,
             valor,
             dt_vencimento: dtParcela,
-            numero_documento,
+            forma_pagamento,
             plano_contas_id,
             recorrencia: 'NAO',
             numero_parcelas,
@@ -306,7 +306,7 @@ export async function criarLancamento(formData: FormData): Promise<ActionResult<
           beneficiario,
           valor,
           dt_vencimento,
-          numero_documento,
+          forma_pagamento,
           plano_contas_id,
           recorrencia,
           banco_id,
@@ -335,7 +335,7 @@ export async function editarLancamento(formData: FormData): Promise<ActionResult
     const valorStr = formData.get('valor') as string
     const valor = parseFloat(valorStr.replace(',', '.'))
     const dt_vencimento = new Date(formData.get('dt_vencimento') as string)
-    const numero_documento = (formData.get('numero_documento') as string)?.trim() || null
+    const forma_pagamento = (formData.get('forma_pagamento') as string || null) as import('@prisma/client').FormaPagamento | null
     const plano_contas_id = formData.get('plano_contas_id') as string
     const banco_id = (formData.get('banco_id') as string) || null
 
@@ -360,7 +360,7 @@ export async function editarLancamento(formData: FormData): Promise<ActionResult
     await prisma.lancamentoFinanceiro.update({
       where: { id },
       data: {
-        descricao, beneficiario, valor, dt_vencimento, numero_documento, plano_contas_id,
+        descricao, beneficiario, valor, dt_vencimento, forma_pagamento, plano_contas_id,
         ...(podeAlterarBanco ? { banco_id } : {}),
       }
     })
@@ -369,7 +369,7 @@ export async function editarLancamento(formData: FormData): Promise<ActionResult
     if (aplicarATodos && lancamento.grupo_parcela_id) {
       await prisma.lancamentoFinanceiro.updateMany({
         where: { grupo_parcela_id: lancamento.grupo_parcela_id, id: { not: id }, usuario_id: usuario.id },
-        data: { descricao, beneficiario, valor, numero_documento, plano_contas_id },
+        data: { descricao, beneficiario, valor, forma_pagamento, plano_contas_id },
       })
       // O banco só é propagado às parcelas-irmãs que ainda não foram pagas (mesma regra do individual).
       if (podeAlterarBanco) {
@@ -523,7 +523,7 @@ export async function pagarLancamento(id: string, dt_pagamento: string): Promise
             beneficiario: lancamento.beneficiario,
             valor: lancamento.valor,
             dt_vencimento: proxData,
-            numero_documento: lancamento.numero_documento,
+            forma_pagamento: lancamento.forma_pagamento,
             plano_contas_id: lancamento.plano_contas_id,
             recorrencia: lancamento.recorrencia,
             status: 'PENDENTE',
@@ -613,7 +613,7 @@ export async function registrarPagamentoParcial(
               beneficiario: lancamento.beneficiario,
               valor: lancamento.valor,
               dt_vencimento: proxData,
-              numero_documento: lancamento.numero_documento,
+              forma_pagamento: lancamento.forma_pagamento,
               plano_contas_id: lancamento.plano_contas_id,
               recorrencia: lancamento.recorrencia,
               status: 'PENDENTE',
@@ -694,7 +694,7 @@ export async function excluirEAvancarRecorrencia(id: string): Promise<ActionResu
           beneficiario: lancamento.beneficiario,
           valor: lancamento.valor,
           dt_vencimento: proxData,
-          numero_documento: lancamento.numero_documento,
+          forma_pagamento: lancamento.forma_pagamento,
           plano_contas_id: lancamento.plano_contas_id,
           recorrencia: lancamento.recorrencia,
           status: 'PENDENTE',
@@ -1365,6 +1365,7 @@ export async function confirmarImportacaoExtrato(
               dt_vencimento: dataMovimento,
               dt_pagamento: dataMovimento,
               status: 'PAGO',
+              forma_pagamento: linha.formaPagamento,
               plano_contas_id: linha.planoContasId,
               banco_id: bancoId,
               saldo_banco_anterior: saldoAnterior,

@@ -303,13 +303,19 @@ export default function ModalLancamento({ tipo, planoContas, bancos = [], contro
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-400 mb-1">Nº do Documento</label>
-              <input
-                name="numero_documento"
-                defaultValue={lancamento?.numero_documento ?? ''}
-                placeholder="Ex: NF-001"
+              <label className="block text-xs font-medium text-gray-400 mb-1">Forma de Pagamento</label>
+              <select
+                name="forma_pagamento"
+                defaultValue={lancamento?.forma_pagamento ?? ''}
                 className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-hover"
-              />
+              >
+                <option value="">Selecione...</option>
+                <option value="DEBITO">Débito</option>
+                <option value="CREDITO">Crédito</option>
+                <option value="PIX">Pix</option>
+                <option value="DINHEIRO">Dinheiro</option>
+                <option value="BOLETO">Boleto</option>
+              </select>
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-400 mb-1">Categoria *</label>

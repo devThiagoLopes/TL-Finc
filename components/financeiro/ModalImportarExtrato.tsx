@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { X, Upload, FileText, AlertTriangle, ArrowUpCircle, ArrowDownCircle } from 'lucide-react'
 import { confirmarImportacaoExtrato } from '@/app/actions'
-import type { PlanoContas, ActionResult } from '@/types'
+import type { PlanoContas, ActionResult, FormaPagamento } from '@/types'
 import type { PreviaImportacaoExtrato, LinhaPreviaImportacao, LinhaConfirmacaoImportacao, AcaoLinhaImportacao } from '@/lib/extrato/tipos'
 
 interface Props {
@@ -22,6 +22,7 @@ type LinhaEditavel = LinhaPreviaImportacao & {
   acao: AcaoLinhaImportacao
   planoContasId: string | null
   lancamentoConciliadoId: string | null
+  formaPagamento: FormaPagamento | null
 }
 
 function formatarMoeda(valor: number) {
@@ -62,6 +63,7 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
         acao: l.possivelDuplicata ? 'IGNORAR' : l.acaoSugerida,
         planoContasId: l.planoContasSugeridoId,
         lancamentoConciliadoId: l.lancamentoConciliadoId,
+        formaPagamento: l.formaPagamentoSugerida,
       })))
       setFase('revisao')
     } catch (erro) {
@@ -101,6 +103,7 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
         acao: l.acao,
         lancamentoConciliadoId: l.acao === 'CONCILIAR' ? l.lancamentoConciliadoId : null,
         planoContasId: l.acao === 'CRIAR' ? l.planoContasId : null,
+        formaPagamento: l.acao === 'CRIAR' ? l.formaPagamento : null,
       }))
 
       const resultado = await confirmarImportacaoExtrato(bancoId, payload)
@@ -194,6 +197,7 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
                       <th className="text-right px-3 py-2">Valor</th>
                       <th className="text-left px-3 py-2">Ação</th>
                       <th className="text-left px-3 py-2">Categoria / Vínculo</th>
+                      <th className="text-left px-3 py-2">Forma Pgto.</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -290,6 +294,24 @@ export default function ModalImportarExtrato({ bancoId, bancoNome, planoContas, 
                             </>
                           )}
                           {l.acao === 'IGNORAR' && <span className="text-xs text-gray-500">Não será importado</span>}
+                        </td>
+                        <td className="px-3 py-2 align-top min-w-[140px]">
+                          {l.acao === 'CRIAR' ? (
+                            <select
+                              value={l.formaPagamento ?? ''}
+                              onChange={e => atualizarLinha(l.chave, { formaPagamento: (e.target.value || null) as FormaPagamento | null })}
+                              className="w-full bg-background border border-border rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-primary-hover"
+                            >
+                              <option value="">Selecione...</option>
+                              <option value="DEBITO">Débito</option>
+                              <option value="CREDITO">Crédito</option>
+                              <option value="PIX">Pix</option>
+                              <option value="DINHEIRO">Dinheiro</option>
+                              <option value="BOLETO">Boleto</option>
+                            </select>
+                          ) : (
+                            <span className="text-xs text-gray-500">—</span>
+                          )}
                         </td>
                       </tr>
                       )

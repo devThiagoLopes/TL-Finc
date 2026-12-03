@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import type { ActionResult } from '@/types'
 import { extrairTextoPdf } from '@/lib/extrato/extrairTextoPdf'
 import { parsearExtratoPdf } from '@/lib/extrato/parser'
-import { extrairBeneficiario, sugerirPlanoContas } from '@/lib/extrato/classificar'
+import { extrairFormaEBeneficiario, sugerirPlanoContas } from '@/lib/extrato/classificar'
 import { encontrarCandidatosConciliacao, pareceDuplicata } from '@/lib/extrato/conciliar'
 import type { PreviaImportacaoExtrato, LinhaPreviaImportacao } from '@/lib/extrato/tipos'
 
@@ -65,7 +65,7 @@ export async function analisarExtratoPdf(
       if (t.tipo === 'ENTRADA') totalEntradas += t.valor
       else totalSaidas += t.valor
 
-      const beneficiario = extrairBeneficiario(t.descricao)
+      const { formaPagamento, beneficiario } = extrairFormaEBeneficiario(t.descricao)
       const candidatos = encontrarCandidatosConciliacao(t, beneficiario, pendentesMinimos, jaUsados)
       const melhorCandidato = candidatos[0] ?? null
       if (melhorCandidato) jaUsados.add(melhorCandidato.id)
@@ -73,7 +73,7 @@ export async function analisarExtratoPdf(
       return {
         chave: `${i}-${t.data.getTime()}-${t.valor}`,
         data: t.data.toISOString().split('T')[0],
-        descricao: t.descricao,
+        descricao: beneficiario ?? t.descricao,
         beneficiario,
         valor: t.valor,
         tipoMovimento: t.tipo,
@@ -81,6 +81,7 @@ export async function analisarExtratoPdf(
         lancamentoConciliadoId: melhorCandidato?.id ?? null,
         candidatosConciliacao: candidatos.map(paraCandidato),
         planoContasSugeridoId: sugerirPlanoContas(t.descricao, t.tipo, planosContas),
+        formaPagamentoSugerida: formaPagamento,
         possivelDuplicata: pareceDuplicata(t, movimentacoesMinimas),
       }
     })

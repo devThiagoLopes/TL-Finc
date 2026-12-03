@@ -28,6 +28,14 @@ const STATUS_COR: Record<StatusLancamento, string> = {
   CANCELADO: 'bg-gray-500/10 text-gray-400 border-gray-500/20',
 }
 
+const FORMA_PAGAMENTO_LABEL: Record<string, string> = {
+  DEBITO: 'Débito',
+  CREDITO: 'Crédito',
+  PIX: 'Pix',
+  DINHEIRO: 'Dinheiro',
+  BOLETO: 'Boleto',
+}
+
 const MESES_ABREV = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
 function SeletorMes({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -428,9 +436,9 @@ export default function LancamentosView({ lancamentos: inicial, planoContas, tip
               <tbody className="divide-y divide-border">
                 {lancamentosFiltrados.map(l => {
                   const subInfo = [
-                    tipo === 'DESPESA' && l.beneficiario,
+                    tipo === 'DESPESA' && l.beneficiario && l.beneficiario !== l.descricao ? l.beneficiario : null,
                     l.numero_parcelas && l.numero_parcelas > 1 ? `${l.parcela_atual}/${l.numero_parcelas}x` : null,
-                    l.numero_documento ? `Doc ${l.numero_documento}` : null,
+                    l.forma_pagamento ? FORMA_PAGAMENTO_LABEL[l.forma_pagamento] : null,
                   ].filter(Boolean) as string[]
                   const restante = somaParciais(l) > 0 ? Math.max(0, Number(l.valor) - somaParciais(l)) : null
                   const corTipo = tipo === 'DESPESA' ? 'text-red-400' : 'text-emerald-400'

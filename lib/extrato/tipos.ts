@@ -1,3 +1,5 @@
+import type { FormaPagamento } from '@/types'
+
 // =============================================================================
 // IMPORTAÇÃO INTELIGENTE DE EXTRATOS BANCÁRIOS (PDF)
 // =============================================================================
@@ -37,6 +39,7 @@ export type LinhaPreviaImportacao = {
   lancamentoConciliadoId: string | null
   candidatosConciliacao: CandidatoConciliacao[]
   planoContasSugeridoId: string | null
+  formaPagamentoSugerida: FormaPagamento | null
   possivelDuplicata: boolean
 }
 
@@ -60,4 +63,5 @@ export type LinhaConfirmacaoImportacao = {
   acao: AcaoLinhaImportacao
   lancamentoConciliadoId: string | null
   planoContasId: string | null
+  formaPagamento: FormaPagamento | null
 }

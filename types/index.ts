@@ -5,6 +5,8 @@
 
 export type Recorrencia = 'NAO' | 'DIARIAMENTE' | 'SEMANALMENTE' | 'MENSALMENTE'
 
+export type FormaPagamento = 'DEBITO' | 'CREDITO' | 'PIX' | 'DINHEIRO' | 'BOLETO'
+
 // =============================================================================
 // TIPOS BASE
 // Espelham os campos das tabelas do banco, sem relações
@@ -54,7 +56,7 @@ export type LancamentoFinanceiro = {
   valor: number
   dt_vencimento: Date | string
   dt_pagamento: Date | string | null
-  numero_documento: string | null
+  forma_pagamento: FormaPagamento | null
   plano_contas_id: string
   status: StatusLancamento
   recorrencia: Recorrencia
